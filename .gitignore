@@ -1,0 +1,17 @@
+# Secrets and runtime state - never commit these
+secrets.env
+state/
+*.pem
+*.key
+id_ed25519*
+authorized_keys*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Logs
+*.log
+*.log.old
