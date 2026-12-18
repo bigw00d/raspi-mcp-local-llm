@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 import tools  # noqa: E402
@@ -66,3 +67,15 @@ def test_rejects_extension_and_size(shared):
     (shared / "big.txt").write_bytes(b"x" * (tools.MAX_BYTES + 1))
     with pytest.raises(ValueError, match="larger"):
         tools.read_shared_file("big.txt")
+
+
+def test_error_message_reaches_client(shared):
+    # Only a ToolError's message is shown to the AI; other exceptions become a generic error.
+    import anyio
+    from mcp.server.mcpserver import MCPServer
+
+    mcp = MCPServer("test")
+    tools.register_tools(mcp)
+    with pytest.raises(ToolError, match="File not found") as e:
+        anyio.run(mcp.call_tool, "read_shared_file", {"path": "missing.txt"})
+    assert not isinstance(e.value, UnexpectedToolError)
