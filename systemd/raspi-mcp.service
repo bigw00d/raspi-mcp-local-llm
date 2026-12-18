@@ -1,0 +1,29 @@
+[Unit]
+Description=raspi-mcp MCP server for Claude (OAuth, via Tailscale Funnel)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=__USER__
+Group=__USER__
+WorkingDirectory=/home/__USER__/raspi-mcp/server
+ExecStart=/home/__USER__/raspi-mcp/.venv/bin/python server.py
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=MCP_PUBLIC_HOST=__PUBLIC_HOST__
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/__USER__/raspi-mcp/server/state
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

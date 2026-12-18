@@ -1,0 +1,28 @@
+[Unit]
+Description=raspi-mcp LAN-only MCP server (via SSH tunnel)
+After=network.target
+
+[Service]
+User=__USER__
+Group=__USER__
+WorkingDirectory=/home/__USER__/raspi-mcp/server
+ExecStart=/home/__USER__/raspi-mcp/.venv/bin/python server_lan.py
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+InaccessiblePaths=-/home/__USER__/raspi-mcp/server/secrets.env
+InaccessiblePaths=-/home/__USER__/raspi-mcp/server/state
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

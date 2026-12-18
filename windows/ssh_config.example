@@ -1,0 +1,18 @@
+
+Host raspi-mcp
+    HostName raspi-mcp.local
+    User __USER__
+    IdentityFile ~/.ssh/id_ed25519
+
+Host raspi-mcp-tunnel
+    HostName __PI_IP__
+    HostKeyAlias raspi-mcp.local
+    User __USER__
+    IdentityFile ~/.ssh/id_ed25519_mcp_tunnel
+    IdentitiesOnly yes
+    BatchMode yes
+    StrictHostKeyChecking yes
+    LocalForward 127.0.0.1:8001 127.0.0.1:8001
+    ExitOnForwardFailure yes
+    ServerAliveInterval 30
+    ServerAliveCountMax 3

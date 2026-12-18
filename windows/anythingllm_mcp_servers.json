@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "raspi-mcp-lan": {
+      "type": "streamable",
+      "url": "http://127.0.0.1:8001/mcp"
+    }
+  }
+}
