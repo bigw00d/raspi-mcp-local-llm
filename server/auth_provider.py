@@ -26,6 +26,7 @@ from mcp.server.auth.provider import (
     AccessToken,
     AuthorizationCode,
     AuthorizationParams,
+    AuthorizeError,
     OAuthAuthorizationServerProvider,
     RefreshToken,
     TokenError,
@@ -39,6 +40,7 @@ CODE_TTL = 5 * 60  # 5 minutes
 LOGIN_TTL = 10 * 60  # 10 minutes
 MAX_FAILS = 5
 LOCK_SECONDS = 15 * 60
+MAX_PENDING = 100  # login pages waiting for a password
 SUBJECT = "owner"
 
 
@@ -151,6 +153,8 @@ class PiOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Refres
 
     async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
         self._gc()
+        if len(self.pending) >= MAX_PENDING:
+            raise AuthorizeError(error="temporarily_unavailable", error_description="too many pending logins")
         login_id = secrets.token_urlsafe(24)
         self.pending[login_id] = (time.time() + LOGIN_TTL, params)
         return f"{self.issuer}/login?id={login_id}"
@@ -187,15 +191,15 @@ class PiOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Refres
     async def exchange_refresh_token(
         self, client: OAuthClientInformationFull, refresh_token: RefreshToken, scopes: list[str]
     ) -> OAuthToken:
+        # check the scope first, so a bad request does not use up the refresh token
+        use = scopes or refresh_token.scopes
+        if not set(use) <= set(refresh_token.scopes):
+            raise TokenError(error="invalid_scope", error_description="requested scope exceeds the original grant")
         rh = _h(refresh_token.token)
         if self.refresh.pop(rh, None) is None:
             raise TokenError(error="invalid_grant", error_description="refresh token is invalid")
         # rotate: drop access tokens issued with the old refresh token
         self.access = {k: v for k, v in self.access.items() if v.get("refresh") != rh}
-        use = scopes or refresh_token.scopes
-        if not set(use) <= set(refresh_token.scopes):
-            self._save_state()
-            raise TokenError(error="invalid_scope", error_description="requested scope exceeds the original grant")
         return self._issue(client.client_id, use)
 
     async def load_access_token(self, token: str) -> AccessToken | None:

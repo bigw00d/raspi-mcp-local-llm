@@ -72,7 +72,23 @@ ssh-add $env:USERPROFILE\.ssh\id_ed25519_mcp_tunnel
 scp $env:USERPROFILE\.ssh\id_ed25519_mcp_tunnel.pub <USER>@raspi-mcp.local:tunnel.pub
 ```
 
-`<LAN_CIDR>` を置き換えて登録します【Raspberry Pi】。**終わるまで、今の SSH 接続は閉じないでください**（間違えたときに `authorized_keys.bak` から戻すため）。
+先に、Unix ソケットへの転送を SSH サーバー全体で禁止します【Raspberry Pi】。鍵に付ける制限（`permitopen`）が効くのは TCP だけで、これがないと、鍵が漏れたときに D-Bus などを経由してコマンドを実行されるおそれがあります。
+
+```bash
+sudo cp ~/raspi-mcp/sshd/10-raspi-mcp.conf /etc/ssh/sshd_config.d/
+```
+
+```bash
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+```bash
+sudo sshd -T | grep -i allowstreamlocalforwarding
+```
+
+→ `allowstreamlocalforwarding no` なら OK です。ほかの鍵での接続にも効くので、Unix ソケットの転送（gpg-agent の転送など）を使っている場合は注意してください。
+
+続けて、`<LAN_CIDR>` を置き換えて登録します【Raspberry Pi】。`192.168.1.0/24` のように、ネットワークアドレスで書きます。**終わるまで、今の SSH 接続は閉じないでください**（間違えたときに `authorized_keys.bak` から戻すため）。
 
 ```bash
 bash ~/raspi-mcp/scripts/add_tunnel_key.sh ~/tunnel.pub <LAN_CIDR> && rm ~/tunnel.pub
@@ -81,7 +97,7 @@ bash ~/raspi-mcp/scripts/add_tunnel_key.sh ~/tunnel.pub <LAN_CIDR> && rm ~/tunne
 | 付けている制限 | 意味 |
 |---|---|
 | `restrict` | 端末・エージェント転送・X11 転送などを禁止 |
-| `port-forwarding`、`permitopen` | 転送だけを許可し、転送先を `127.0.0.1:8001` に限定 |
+| `port-forwarding`、`permitopen` | 転送だけを許可し、TCP の転送先を `127.0.0.1:8001` に限定 |
 | `permitlisten="127.0.0.1:1"` | 逆向きの転送を実質禁止（1番ポートは一般ユーザーが使えない） |
 | `from` | LAN からの接続だけを許可 |
 | `command` | コマンドの実行を `nologin` に置き換え |
@@ -130,10 +146,16 @@ New-Item -ItemType Directory -Force $env:USERPROFILE\raspi-mcp-tunnel | Out-Null
 Copy-Item $env:USERPROFILE\raspi-mcp\windows\tunnel.ps1 $env:USERPROFILE\raspi-mcp-tunnel\
 ```
 
-タスクを登録します【LLM PC の管理者の PowerShell】。ふだんのユーザーと管理者が別のアカウントの場合は、`-ScriptPath` と `-User` で、ふだんのユーザーのものを指定します。
+タスクを登録します【LLM PC の管理者の PowerShell】。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File $env:USERPROFILE\raspi-mcp\windows\register-task.ps1
+```
+
+ふだんのユーザーと管理者が別のアカウントの場合は、代わりに、`<WINDOWS_USER>` をふだんのユーザー名に置き換えて実行します。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\Users\<WINDOWS_USER>\raspi-mcp\windows\register-task.ps1 -ScriptPath C:\Users\<WINDOWS_USER>\raspi-mcp-tunnel\tunnel.ps1 -User "$env:COMPUTERNAME\<WINDOWS_USER>"
 ```
 
 起動して確認します【LLM PC の通常の PowerShell】。

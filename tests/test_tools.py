@@ -48,6 +48,17 @@ def test_rejects_symlink_to_outside(shared):
         tools.read_shared_file("link.txt")
 
 
+def test_list_omits_symlink_to_outside(shared):
+    (shared / "link.txt").symlink_to(shared.parent / "secret.txt")
+    assert tools.list_shared_files() == "(empty)"
+
+
+def test_rejects_hidden(shared):
+    (shared / ".a.txt").write_text("x")
+    with pytest.raises(ValueError, match="Hidden"):
+        tools.read_shared_file(".a.txt")
+
+
 def test_rejects_extension_and_size(shared):
     (shared / "a.py").write_text("x")
     with pytest.raises(ValueError, match="not allowed"):

@@ -108,3 +108,5 @@ sudo systemctl disable --now raspi-mcp raspi-mcp-lan
 ```bash
 sed -i '/raspi-mcp-tunnel$/d' ~/.ssh/authorized_keys
 ```
+
+`/etc/ssh/sshd_config.d/10-raspi-mcp.conf` は、残しておいても問題ありません。

@@ -17,6 +17,8 @@ def _safe_path(rel: str) -> Path:
     p = (SHARED_DIR / rel).resolve()
     if p != SHARED_DIR and not p.is_relative_to(SHARED_DIR):
         raise ValueError("Access outside the shared folder is not allowed.")
+    if any(part.startswith(".") for part in p.relative_to(SHARED_DIR).parts):
+        raise ValueError("Hidden files are not allowed.")
     return p
 
 
@@ -29,6 +31,8 @@ def list_shared_files(subdir: str = "") -> str:
     for p in sorted(base.iterdir()):
         if p.name.startswith("."):
             continue
+        if not p.resolve().is_relative_to(SHARED_DIR):
+            continue  # symlink that points outside
         rel = p.relative_to(SHARED_DIR).as_posix()
         if p.is_dir():
             lines.append(f"[DIR]  {rel}/")

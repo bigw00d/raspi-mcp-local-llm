@@ -72,6 +72,7 @@ register_tools(mcp)
 
 app = mcp.streamable_http_app(
     transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
         allowed_hosts=[PUBLIC_HOST, f"{PUBLIC_HOST}:*", "127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"],
         allowed_origins=[PUBLIC_BASE, "https://claude.ai", "https://claude.com"],
     ),

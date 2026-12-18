@@ -142,7 +142,7 @@ sudo systemctl restart smbd
 一緒に入る、使わないサービスを止めます（入っていないものはエラーになりますが、問題ありません）。
 
 ```bash
-sudo systemctl disable --now nmbd samba-ad-dc winbind
+for s in nmbd samba-ad-dc winbind; do sudo systemctl disable --now $s; done
 ```
 
 接続【PC】

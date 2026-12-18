@@ -27,10 +27,10 @@ sudo tailscale up
 表示された URL を PC のブラウザで開いてログインします。そのあと Tailscale の管理画面で、この機器の「Disable key expiry」を選びます（期限切れで外れるのを防ぐため）。
 
 ```bash
-tailscale status --json | grep -m1 '"MagicDNSSuffix"'
+tailscale status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'
 ```
 
-→ `raspi-mcp.` に、表示された名前をつないだものが `<PUBLIC_HOST>` です。
+→ 表示された名前が `<PUBLIC_HOST>` です。
 
 ## 2-2. ログイン用のパスワードを作る【Raspberry Pi】
 
@@ -115,7 +115,7 @@ sudo tailscale funnel --https=443 off
 
 - 登録済みのクライアントは1つだけ（公開クライアント・PKCE）。動的クライアント登録は無効
 - 戻り先は Claude の2つの URL だけ
-- パスワードを5回間違えると、15分間ロック
+- パスワードを5回間違えると、15分間ロック（すぐに解除するには `sudo systemctl restart raspi-mcp`）
 - アクセストークンは1時間、リフレッシュトークンは30日（使うたびに入れ替え）。保存するのは SHA-256 のハッシュだけ
 
 パスワードを変えるときは `setup_secrets.py --force` を実行し、サービスを再起動します。Client ID も変わるので、コネクタを登録し直してください。**発行済みのトークンも無効にする**には、次を実行します。
