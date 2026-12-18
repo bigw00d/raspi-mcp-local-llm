@@ -59,6 +59,12 @@ VS Code の Remote - SSH は、Raspberry Pi で開いたポートを PC の同�
 
 セッションを覚える方式だと、再起動で無効になったセッション番号をクライアントが使い続け、404 になります（ログに `unknown or expired session ID`）。`server_lan.py` は `stateless_http=True` にして防いでいます。
 
+### ログオンすると、黒いウィンドウが開いたままになる
+
+既定のターミナルが Windows Terminal だと、`-WindowStyle Hidden` を付けてもウィンドウが残ることがあります。閉じるとトンネルも止まります。`register-task.ps1` は、`conhost.exe --headless` で起動してウィンドウを出さないようにしています。
+
+以前の版で登録した場合は、最新の `register-task.ps1` をもう一度実行し（[3-7](03-local-llm.md#3-7-トンネルを自動起動にする)）、Windows を再起動します。
+
 ### モデルが、ファイルの中身を作り話で答える
 
 `journalctl -u raspi-mcp-lan` を見て、その時刻に `POST /mcp` がなければ、ツールは使われていません。`@agent` の付け忘れか、モデルの相性を疑います。
